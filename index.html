@@ -181,20 +181,7 @@
       border: 1px solid #263354;
       border-radius: 10px;
       padding: 10px 12px;
-      transition: background-color 0.15s ease, opacity 0.15s ease;
-    }
-
-    .item-row.done {
-      background-color: #111827;
-      opacity: 0.58;
-    }
-
-    .item-checkbox {
-      width: 22px;
-      height: 22px;
-      accent-color: #38bdf8;
-      cursor: pointer;
-      flex-shrink: 0;
+      transition: background-color 0.15s ease;
     }
 
     .item-text {
@@ -214,12 +201,6 @@
     .item-text:focus {
       background-color: #182542;
       box-shadow: inset 0 0 0 1px #38bdf8;
-    }
-
-    .item-row.done .item-text {
-      text-decoration: line-through;
-      color: #94a3b8;
-      font-weight: 400;
     }
 
     .delete-btn {
@@ -242,28 +223,13 @@
     /* Actions bar at the bottom of the card */
     .card-footer {
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
       padding: 10px 14px;
       background-color: #121a2e;
       border-top: 1px solid #263354;
       font-size: 0.85rem;
       color: #94a3b8;
-    }
-
-    .clear-done-btn {
-      background: transparent;
-      color: #fbbf24;
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .clear-done-btn:active {
-      background-color: rgba(251, 191, 36, 0.12);
     }
 
     footer {
@@ -306,7 +272,6 @@
 
       <div class="card-footer">
         <span id="countText">0 פריטים</span>
-        <button type="button" class="clear-done-btn" id="clearDoneBtn">נקה מסומנים</button>
       </div>
     </main>
 
@@ -347,7 +312,6 @@
     const countText = document.getElementById('countText');
     const newItemInput = document.getElementById('newItemInput');
     const addForm = document.getElementById('addForm');
-    const clearDoneBtn = document.getElementById('clearDoneBtn');
 
     function setSyncStatus(mode, text) {
       if (!syncBadge || !syncText) return;
@@ -418,23 +382,11 @@
         return;
       }
 
-      const doneCount = items.filter((item) => item.done).length;
-      countText.textContent = `${items.length} פריטים (${doneCount} נאספו)`;
+      countText.textContent = `${items.length} פריטים`;
 
       items.forEach((item, idx) => {
         const row = document.createElement('div');
-        row.className = 'item-row' + (item.done ? ' done' : '');
-
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.className = 'item-checkbox';
-        checkbox.checked = Boolean(item.done);
-        checkbox.addEventListener('change', () => {
-          if (isRemoteUpdate) return;
-          items[idx].done = checkbox.checked;
-          renderList();
-          scheduleSave(true);
-        });
+        row.className = 'item-row';
 
         const textInput = document.createElement('input');
         textInput.type = 'text';
@@ -458,7 +410,6 @@
           scheduleSave(true);
         });
 
-        row.appendChild(checkbox);
         row.appendChild(textInput);
         row.appendChild(deleteBtn);
         listContainer.appendChild(row);
@@ -472,19 +423,10 @@
 
       items.unshift({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        text: text,
-        done: false
+        text: text
       });
 
       newItemInput.value = '';
-      renderList();
-      scheduleSave(true);
-    });
-
-    clearDoneBtn.addEventListener('click', () => {
-      const hasDone = items.some((item) => item.done);
-      if (!hasDone) return;
-      items = items.filter((item) => !item.done);
       renderList();
       scheduleSave(true);
     });
