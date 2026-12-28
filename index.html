@@ -279,6 +279,17 @@
       font-weight: 800;
       flex-shrink: 0;
     }
+
+    .history-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .history-row .history-chip {
+      flex: 1;
+      min-width: 0;
+    }
   </style>
 </head>
 <body>
@@ -417,6 +428,8 @@
       historyCard.hidden = visible.length === 0;
       historyContainer.innerHTML = '';
       visible.forEach((text) => {
+        const row = document.createElement('div');
+        row.className = 'history-row';
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'history-chip';
@@ -437,7 +450,20 @@
           renderList();
           scheduleSave(true);
         });
-        historyContainer.appendChild(chip);
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.textContent = 'מחק';
+        deleteBtn.setAttribute('aria-label', 'מחיקה סופית מההיסטוריה');
+        deleteBtn.addEventListener('click', () => {
+          if (isRemoteUpdate) return;
+          history = history.filter(t => t !== text);
+          renderHistory();
+          scheduleSave(true);
+        });
+        row.appendChild(chip);
+        row.appendChild(deleteBtn);
+        historyContainer.appendChild(row);
       });
     }
 
