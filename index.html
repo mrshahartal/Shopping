@@ -274,15 +274,18 @@
       background-color: #182542;
     }
 
-    .history-chip .plus {
+    .add-back-btn {
       background: linear-gradient(135deg, #059669 0%, #34d399 100%);
       color: #04150d;
       border: none;
       border-radius: 8px;
       padding: 6px 12px;
+      font-family: inherit;
       font-size: 0.85rem;
       font-weight: 800;
+      cursor: pointer;
       flex-shrink: 0;
+      touch-action: manipulation;
     }
 
     .history-row {
@@ -435,17 +438,16 @@
       visible.forEach((text) => {
         const row = document.createElement('div');
         row.className = 'history-row';
-        const chip = document.createElement('button');
-        chip.type = 'button';
+        const chip = document.createElement('div');
         chip.className = 'history-chip';
-        const plus = document.createElement('span');
-        plus.className = 'plus';
-        plus.textContent = 'הוסף';
         const label = document.createElement('span');
         label.textContent = text;
-        chip.appendChild(plus);
         chip.appendChild(label);
-        chip.addEventListener('click', () => {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'add-back-btn';
+        addBtn.textContent = 'הוסף חזרה';
+        addBtn.addEventListener('click', () => {
           if (isRemoteUpdate) return;
           items.unshift({
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -466,6 +468,7 @@
           scheduleSave(true);
         });
         row.appendChild(chip);
+        row.appendChild(addBtn);
         row.appendChild(deleteBtn);
         historyContainer.appendChild(row);
       });
