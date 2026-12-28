@@ -453,8 +453,7 @@
         const deleteBtn = document.createElement('button');
         deleteBtn.type = 'button';
         deleteBtn.className = 'delete-btn';
-        deleteBtn.textContent = 'מחק';
-        deleteBtn.setAttribute('aria-label', 'מחיקה סופית מההיסטוריה');
+        deleteBtn.textContent = 'מחק סופית';
         deleteBtn.addEventListener('click', () => {
           if (isRemoteUpdate) return;
           history = history.filter(t => t !== text);
