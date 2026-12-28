@@ -241,6 +241,44 @@
       margin-bottom: 18px;
       opacity: 0.9;
     }
+
+    /* History section (same width/sizing as main card) */
+    .history-title {
+      padding: 12px 14px;
+      background-color: #1d2946;
+      border-bottom: 1px solid #2b3a5f;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #93c5fd;
+    }
+
+    .history-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: right;
+      background-color: #0d1321;
+      border: 1px solid #263354;
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .history-chip:active {
+      background-color: #182542;
+    }
+
+    .history-chip .plus {
+      color: #38bdf8;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -276,6 +314,12 @@
       </div>
     </main>
 
+    <!-- History Card -->
+    <section class="card" id="historyCard" hidden>
+      <div class="history-title">היסטוריה — לחץ להוספה חוזרת</div>
+      <div class="list-body" id="historyContainer"></div>
+    </section>
+
     <footer>
       השינויים נשמרים אוטומטית בענן (Firebase) ומגובים במכשיר לעבודה גם ללא קליטה.
     </footer>
@@ -288,6 +332,7 @@
     import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const STORAGE_KEY = 'shopping_list_data_v1';
+    const HISTORY_KEY = 'shopping_history_v1';
 
     // Your web app's Firebase configuration (shopping-39885)
     const firebaseConfig = {
@@ -302,6 +347,7 @@
     const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 
     let items = loadLocalData();
+    let history = loadHistory();
     let shoppingDocRef = null;
     let currentUser = null;
     let saveDebounceTimer = null;
@@ -313,6 +359,8 @@
     const countText = document.getElementById('countText');
     const newItemInput = document.getElementById('newItemInput');
     const addForm = document.getElementById('addForm');
+    const historyCard = document.getElementById('historyCard');
+    const historyContainer = document.getElementById('historyContainer');
 
     function setSyncStatus(mode, text) {
       if (!syncBadge || !syncText) return;
@@ -336,9 +384,61 @@
     function saveLocalData() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
       } catch (err) {
         console.error('Local save error:', err);
       }
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed.filter(t => typeof t === 'string' && t.trim());
+        }
+      } catch (err) {
+        console.error('History load error:', err);
+      }
+      return [];
+    }
+
+    function rememberInHistory(text) {
+      const clean = (text || '').trim();
+      if (!clean) return;
+      history = history.filter(t => t !== clean);
+      history.unshift(clean);
+      history = history.slice(0, 100);
+    }
+
+    function renderHistory() {
+      const inList = new Set(items.map(i => (i.text || '').trim()));
+      const visible = history.filter(t => !inList.has(t));
+      historyCard.hidden = visible.length === 0;
+      historyContainer.innerHTML = '';
+      visible.forEach((text) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'history-chip';
+        const plus = document.createElement('span');
+        plus.className = 'plus';
+        plus.textContent = '+';
+        const label = document.createElement('span');
+        label.textContent = text;
+        chip.appendChild(plus);
+        chip.appendChild(label);
+        chip.addEventListener('click', () => {
+          if (isRemoteUpdate) return;
+          items.unshift({
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            text: text
+          });
+          rememberInHistory(text);
+          renderList();
+          scheduleSave(true);
+        });
+        historyContainer.appendChild(chip);
+      });
     }
 
     // Debounced save to cloud + immediate local backup
@@ -361,6 +461,7 @@
         try {
           await setDoc(shoppingDocRef, {
             items: items,
+            history: history,
             updatedAt: Date.now()
           });
           setSyncStatus('synced', 'מסונכרן לענן ✓');
@@ -372,6 +473,7 @@
     }
 
     function renderList() {
+      renderHistory();
       listContainer.innerHTML = '';
 
       if (items.length === 0) {
@@ -406,6 +508,7 @@
         deleteBtn.textContent = 'מחק';
         deleteBtn.addEventListener('click', () => {
           if (isRemoteUpdate) return;
+          rememberInHistory(items[idx].text);
           items.splice(idx, 1);
           renderList();
           scheduleSave(true);
@@ -426,6 +529,7 @@
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         text: text
       });
+      rememberInHistory(text);
 
       newItemInput.value = '';
       renderList();
@@ -458,6 +562,11 @@
               if (Array.isArray(cloudData.items)) {
                 isRemoteUpdate = true;
                 items = cloudData.items;
+                if (Array.isArray(cloudData.history)) {
+                  history = cloudData.history.filter(t => typeof t === 'string' && t.trim());
+                } else {
+                  items.forEach(i => rememberInHistory(i.text));
+                }
                 saveLocalData();
 
                 // Avoid re-rendering while user is actively typing
