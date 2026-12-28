@@ -275,7 +275,12 @@
     }
 
     .history-chip .plus {
-      color: #38bdf8;
+      background: linear-gradient(135deg, #059669 0%, #34d399 100%);
+      color: #04150d;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
       font-weight: 800;
       flex-shrink: 0;
     }
@@ -435,7 +440,7 @@
         chip.className = 'history-chip';
         const plus = document.createElement('span');
         plus.className = 'plus';
-        plus.textContent = '+';
+        plus.textContent = 'הוסף';
         const label = document.createElement('span');
         label.textContent = text;
         chip.appendChild(plus);
