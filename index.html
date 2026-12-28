@@ -352,6 +352,23 @@
 
     const STORAGE_KEY = 'shopping_list_data_v1';
     const HISTORY_KEY = 'shopping_history_v1';
+    const DEFAULT_HISTORY = [
+      'בננות 🍌🍌',
+      'עגבניות 🍅🍅',
+      'מלפפונים 🥒🥒',
+      'חלב 🥛🥛',
+      'לחם 🍞🍞',
+      'ביצים 🥚🥚',
+      'גבינה 🧀🧀',
+      'תפוחים 🍎🍎',
+      'בצל 🧅🧅',
+      'תפוחי אדמה 🥔🥔',
+      'גזר 🥕🥕',
+      'לימונים 🍋🍋',
+      'אבוקדו 🥑🥑',
+      'קפה ☕☕',
+      'סוכר 🍬🍬'
+    ];
 
     // Your web app's Firebase configuration (shopping-39885)
     const firebaseConfig = {
@@ -367,6 +384,12 @@
 
     let items = loadLocalData();
     let history = loadHistory();
+    let historySeeded = localStorage.getItem('shopping_history_seeded_v1') === '1';
+    if (!historySeeded) {
+      DEFAULT_HISTORY.forEach(t => { if (!history.includes(t)) history.push(t); });
+      historySeeded = true;
+      try { localStorage.setItem('shopping_history_seeded_v1', '1'); } catch (e) {}
+    }
     let shoppingDocRef = null;
     let currentUser = null;
     let saveDebounceTimer = null;
@@ -495,6 +518,7 @@
           await setDoc(shoppingDocRef, {
             items: items,
             history: history,
+            historySeeded: true,
             updatedAt: Date.now()
           });
           setSyncStatus('synced', 'מסונכרן לענן ✓');
@@ -597,6 +621,11 @@
                 items = cloudData.items;
                 if (Array.isArray(cloudData.history)) {
                   history = cloudData.history.filter(t => typeof t === 'string' && t.trim());
+                  if (!cloudData.historySeeded) {
+                    DEFAULT_HISTORY.forEach(t => { if (!history.includes(t)) history.push(t); });
+                  }
+                  historySeeded = true;
+                  try { localStorage.setItem('shopping_history_seeded_v1', '1'); } catch (e) {}
                 } else {
                   items.forEach(i => rememberInHistory(i.text));
                 }
