@@ -265,7 +265,7 @@
     <!-- Top Header -->
     <header>
       <div class="header-title">
-        <h1>רשימת קניות</h1>
+        <h1 id="pageTitle" style="user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;">רשימת קניות</h1>
         <div class="sync-badge offline" id="syncBadge">
           <span class="sync-dot"></span>
           <span id="syncText">מתחבר...</span>
@@ -293,9 +293,6 @@
       </div>
     </main>
 
-    <div class="history-toggle-wrap">
-      <button type="button" class="history-toggle" id="historyToggle" aria-expanded="false">היסטוריה</button>
-    </div>
     <section class="card history-panel" id="historyPanel" hidden>
       <div class="history-title">היסטוריית קניות — לחץ להוספה חוזרת</div>
       <div id="historyContainer"></div>
@@ -336,7 +333,7 @@
     const countText = document.getElementById('countText');
     const newItemInput = document.getElementById('newItemInput');
     const addForm = document.getElementById('addForm');
-    const historyToggle = document.getElementById('historyToggle');
+    const pageTitle = document.getElementById('pageTitle');
     const historyPanel = document.getElementById('historyPanel');
     const historyContainer = document.getElementById('historyContainer');
 
@@ -396,12 +393,19 @@
         historyContainer.appendChild(row);
       });
     }
-    historyToggle.addEventListener('click', () => {
+    let longPressTimer = null;
+    function toggleHistory() {
       const open = historyPanel.hidden;
       historyPanel.hidden = !open;
-      historyToggle.setAttribute('aria-expanded', String(open));
       if (open) renderHistory();
+    }
+    pageTitle.addEventListener('pointerdown', () => {
+      longPressTimer = setTimeout(toggleHistory, 600);
     });
+    ['pointerup','pointerleave','pointercancel'].forEach(ev => {
+      pageTitle.addEventListener(ev, () => { if (longPressTimer) clearTimeout(longPressTimer); });
+    });
+    pageTitle.addEventListener('contextmenu', (e) => e.preventDefault());
 
     function setSyncStatus(mode, text) {
       if (!syncBadge || !syncText) return;
